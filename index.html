@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Program2Video: Visual Programs as a Unified Vocabulary for Controllable Video Generation</title>
+<meta name="description" content="Program2Video controls video generation with compact visual programs written in a DSL; a compiler computes the motion and a rasterizer draws a control video for a video diffusion model.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true">Program2Video</a>
+    <div class="nav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#generation">Generation</a>
+      <a href="#physics">Physics</a>
+      <a href="#editing">Real-Video Editing</a>
+      <a href="#comparisons">Comparisons</a>
+      <a href="#program-edits">Edits &amp; Counterfactuals</a>
+      <a href="#studio">Studio, Data &amp; Benchmarks</a>
+    </div>
+  </div>
+</nav>
+
+<header class="head" id="top">
+  <div class="wrap">
+    <h1><img class="logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="name">Program2Video</span><span class="subtitle">Visual Programs as a Unified Vocabulary for Controllable Video Generation</span></h1>
+    <p class="authors">
+      <span><a href="https://niladridutt.com/" target="_blank" rel="noopener">Niladri Shekhar Dutt</a><sup>1,2,*</sup></span>
+      <span><a href="https://hyeonho99.github.io/" target="_blank" rel="noopener">Hyeonho Jeong</a><sup>1</sup></span>
+      <span><a href="https://scholar.google.co.uk/citations?user=dPrZJWMAAAAJ" target="_blank" rel="noopener">Niloy J. Mitra</a><sup>1,2</sup></span>
+      <span><a href="https://research.adobe.com/person/jakub-fiser/" target="_blank" rel="noopener">Jakub Fiser</a><sup>1</sup></span>
+    </p>
+    <div class="orgs">
+      <span class="org"><sup>1</sup><img src="assets/adobe.png" alt="Adobe">Research</span>
+      <span class="org"><sup>2</sup><img src="assets/ucl.png" alt="UCL">University College London</span>
+    </div>
+    <p class="author-note"><sup>*</sup>Work done during an internship at Adobe Research.</p>
+    <div class="links">
+      <a class="btn off" href="#" aria-disabled="true"><svg class="btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.84 0a1.004 1.004 0 0 0-.922.608c-.154.369-.044.627.29.99l6.584 7.054-4.78 5.21c-.595.647-.635 1.38-.09 1.98l1.613 1.773c.545.6 1.34.597 1.933-.047l3.733-4.055 3.74 4.057c.593.643 1.388.647 1.934.047l1.61-1.773c.546-.6.506-1.333-.088-1.98l-4.78-5.21 6.584-7.054c.334-.363.444-.621.29-.99A1.004 1.004 0 0 0 20.16 0h-3.28c-.44 0-.858.19-1.15.52L12 4.71 8.27.52A1.54 1.54 0 0 0 7.12 0H3.84zm8.16 11.17 5.25 5.71-5.25 5.71-5.25-5.71 5.25-5.71z"/></svg>arXiv</a>
+      <a class="btn off" href="#" aria-disabled="true"><span class="btn-emoji" aria-hidden="true">📄</span>Paper</a>
+      <a class="btn off" href="#" aria-disabled="true"><svg class="btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.04 11.04 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>Code (coming soon)</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="wrap wide" id="teaser">
+  <div class="tz">
+    <div class="tz-col">
+      <h4 class="tz-h"><span class="tz-n">1</span>Write a program <small>the compiler derives physics, camera and time</small></h4>
+      <pre class="tz-code"><span class="k">"camera"</span>: {<span class="k">"moves"</span>: [{<span class="k">"type"</span>: <span class="s">"orbit"</span>,
+    <span class="k">"t"</span>: [<span class="n">1.2</span>, <span class="n">2.6</span>], <span class="k">"degrees"</span>: <span class="n">70</span>}]},
+<span class="k">"time"</span>: {<span class="k">"keys"</span>: [[<span class="n">0</span>,<span class="n">0</span>], [<span class="n">1.2</span>,<span class="n">1.2</span>], [<span class="n">2.6</span>,<span class="n">1.2</span>], [<span class="n">5</span>,<span class="n">0</span>]]},
+<span class="k">"entities"</span>: [
+  {<span class="k">"entity"</span>: <span class="s">"e1"</span>, <span class="c"># vase</span>
+   <span class="k">"space"</span>: <span class="s">"world"</span>,
+   <span class="k">"segments"</span>: [{<span class="k">"t"</span>: [<span class="n">0.4</span>, <span class="n">5</span>],
+     <span class="k">"physics"</span>: {<span class="k">"velocity"</span>: [<span class="n">0.6</span>, <span class="n">0</span>, <span class="n">-0.2</span>],
+                 <span class="k">"material"</span>: <span class="s">"ceramic"</span>}}]},
+  {<span class="k">"entity"</span>: <span class="s">"e2"</span>, <span class="c"># pedestal</span> ...}]</pre>
+      <div class="tz-pair" id="tzProgram"></div>
+      <p class="tz-note">shatter → freeze while the camera orbits → rewind</p>
+    </div>
+    <div class="tz-col">
+      <h4 class="tz-h"><span class="tz-n">2</span>Generate with many controls <small>control video (top), generated video (bottom)</small></h4>
+      <div class="tz-grid" id="tzControls"></div>
+    </div>
+    <div class="tz-col">
+      <h4 class="tz-h"><span class="tz-n">3</span>Edit real videos <small>extract, edit and regenerate the program</small></h4>
+      <div class="tz-edits" id="tzEdits"></div>
+    </div>
+  </div>
+  <p class="cap tz-cap">All results are generated by a single model trained solely on motion-graphics templates. (1)&nbsp;A compact visual program specifies persistent entities, a camera orbit, a time warp, and a physical event, and our compiler resolves them into a previewable control video. (2)&nbsp;The same unified vocabulary spans layout, physics, camera motion, bullet time, visual effects, lighting, lens focus, and horizon. (3)&nbsp;For real-world videos, our pipeline extracts the underlying program, edits it directly, and regenerates the clip.</p>
+</section>
+
+<section class="wrap prose" id="abstract">
+  <span class="kicker">Overview</span>
+  <h2>Abstract</h2>
+  <p>Precise spatiotemporal control is essential for creative video generation, yet text and image prompts leave layout, motion, and timing largely underspecified. Denser controls such as point tracks or 3D proxies over time are hard to author and edit predictably when several objects move together. We argue that a control representation should (i)&nbsp;encode multiple factors (such as identity, location, motion, timing, stacking order, and camera movement) in a unified control space that can be used to supervise a video generator, and (ii)&nbsp;be easy for users and LLM agents to author and revise predictably. We introduce Program2Video, which controls video with compact visual programs written in our domain-specific language (DSL), from which a compiler computes the motion. The compiled program is rasterized into a control video that can be previewed and edited before a video model is invoked. Heterogeneous controls compile into one shared vocabulary and can be combined, and users edit the programs directly, either as text or through an interactive control UI. For training, we extract keyframes from augmented professional motion-graphics templates, whose deterministic execution gives the exact geometry and timing of every entity, and fine-tune a pretrained video diffusion transformer with low-rank adapters. Trained solely on motion graphics, the model follows these programs more closely than existing controls, including on realistic videos and editing. On realistic and motion-graphics benchmarks with exact spatiotemporal references, Program2Video achieves better geometric and temporal accuracy than multiple baselines and commonly used input representations, which a user study and a VLM judge additionally confirm. On Physics-IQ Verified, it lifts the base model Wan&nbsp;2.2 by +12 pts.</p>
+</section>
+
+<section class="wrap" id="method">
+  <span class="kicker">Representation &amp; Pipeline</span>
+  <h2>Method: From Visual Programs to Video</h2>
+  <p class="lead">Text prompts leave paths, speeds, timing, and occlusion order to the video generator, so a new seed usually produces a different arrangement. Expressing motion as a visual program in our DSL over persistent entities and timed actions fixes this layout explicitly. Animating simple 2D proxies separates motion authoring from subject appearance and secondary motion, such as <b><em>the legs of a dog whose box crosses the frame</em></b>. A deterministic compiler expands the program into keyframes and rasterizes a previewable control video, while our model learns to follow this control space solely from motion-graphics templates with exact keyframes.</p>
+  <figure class="anim" id="pipeAnim">
+    <div class="pa-grid">
+      <div class="pa-left">
+        <div class="pa-stage">
+          <div class="pa-h"><span class="pa-n">1</span>Visual program <em>written by the agent</em></div>
+          <pre class="pa-code" id="paCode"></pre>
+        </div>
+        <div class="pa-stage">
+          <div class="pa-h"><span class="pa-n">2</span>Compiler <em>world clock against video time</em></div>
+          <canvas id="paClock" width="760" height="230"></canvas>
+          <div class="pa-report" id="paReport"></div>
+        </div>
+      </div>
+      <div class="pa-right">
+        <div class="pa-stage">
+          <div class="pa-h"><span class="pa-n">3</span>Rasterized control video</div>
+          <div class="pa-vid"><video id="paCtl" muted loop playsinline></video></div>
+        </div>
+        <div class="pa-stage">
+          <div class="pa-h"><span class="pa-n">4</span>Generated video <em>Wan2.2-Fun-Control + LoRA</em></div>
+          <div class="pa-vid"><video id="paGen" muted loop playsinline></video></div>
+          <div class="pa-prompt"><b>Prompt</b> A porcelain vase falls from a pedestal and shatters; the moment freezes, the camera swings round the hanging shards, and then time runs backward until the vase stands whole again. <i>Elements:</i> <span style="color:#3b8cff">[azure] vase</span>; <span style="color:#a259ff">[purple] pedestal</span>. …</div>
+        </div>
+      </div>
+      <div class="pa-train">
+        <div class="pa-h"><span class="pa-n t">T</span>Training</div>
+        <p class="pa-tnote">Motion-graphics templates only. The renderer gives every keyframe exactly; the same rasterizer draws them.</p>
+        <div class="pa-vid"><video id="paTrRen" muted loop playsinline></video><span>template render</span></div>
+        <div class="pa-arrow">extract keyframes, rasterize<br><b>↓</b></div>
+        <div class="pa-vid"><video id="paTrCtl" muted loop playsinline></video><span>extracted control</span></div>
+        <p class="pa-tnote">LoRA learns control → render.</p>
+      </div>
+    </div>
+    <figcaption><b>From program to video.</b> Given a text request, the LLM agent writes high-level actions such as an initial velocity, a material, a camera orbit, and a time warp instead of per-frame coordinates. The compiler derives <b><em>the trajectories, impact timing, and fragments on a shared world clock</em></b>, producing a control video that can be checked before running the video model. Highlighted lines, compiler events, and the playhead stay synchronized with the video.</figcaption>
+  </figure>
+
+  <figure class="anim" id="csAnim" style="margin-top:26px">
+    <div class="cs-vids">
+      <div class="pa-vid"><video id="csCtl" muted loop playsinline></video><span>control</span></div>
+      <div class="pa-vid"><video id="csGen" muted loop playsinline></video><span>generated</span></div>
+    </div>
+    <div class="cs-vocab" id="csVocab"></div>
+    <div class="cs-grid">
+      <div class="cs-map">
+        <div class="pa-h">World, seen from above</div>
+        <canvas id="csMap" width="560" height="560"></canvas>
+      </div>
+      <div class="cs-tracks">
+        <div class="pa-h">State as a function of the frame</div>
+        <canvas id="csTracks" width="1200" height="380"></canvas>
+      </div>
+    </div>
+    <figcaption><b>The control space of Program2Video.</b> World time and video frame are separate clocks, allowing compound effects such as <b><em>freezing the skater mid-air at 1.8&nbsp;s while the camera orbits 180° around him</em></b>. Depth order and camera-relative facing follow directly from 3D projection rather than manual keyframing, so the skateboard passes behind the bench and the skater turns from one profile to the other. Plain bounding boxes cannot express these cues, so each vocabulary term has its own rasterization.</figcaption>
+  </figure>
+
+  <h3 id="programs">DSL + Compiler <small style="font-weight:400;color:var(--ink-3);font-size:.75em">domain-specific language and its compiler</small></h3>
+  <p class="lead">An action in our DSL records the author's intent, such as an initial velocity, material, collision group, camera move, or time warp, and leaves frame-by-frame consequences to the compiler. For every pair of entities, the compiler reports screen overlaps, depth swaps, and physical contacts before any pixels are generated. In the pool table preset below, <b><em>shifting the cue ball's launch angle by 3° misses every pocket</em></b>, which the compiler report flags immediately. Below is an interactive browser implementation of the compiler.</p>
+
+  <div class="demo">
+    <div class="demo-head">Interactive illustration · change a parameter and the scene is re-simulated</div>
+    <div class="lab-tabs" id="labTabs"><button class="on" data-preset="dive">Dive</button><button data-preset="hoop">Basketball</button><button data-preset="pool">Pool table</button><button data-preset="fire">Fireworks</button><button data-preset="bullet">Bullet time</button><button data-preset="drones">Drone show</button><button data-preset="domino">Dominoes</button><button data-preset="pendula">Pendulum wave</button><button data-preset="rube">Rube Goldberg</button></div>
+    <div class="lab">
+      <div class="lab-side">
+        <div class="lab-control">
+          <div class="lab-quick" id="labQuick"></div>
+          <div class="lab-params" id="labParams"></div>
+        </div>
+        <p class="lab-note" id="labNote"></p>
+      </div>
+      <div class="lab-main">
+        <div class="lab-stage">
+          <canvas id="labCanvas" width="1280" height="720"></canvas>
+          <div class="lab-hud"><span>control video · <b id="labClock">0.00 s</b></span><span id="labWorld"></span></div>
+          <div class="lab-time"><i id="labBar"></i></div>
+        </div>
+        <div class="lab-under">
+          <pre class="lab-code" id="labCode"></pre>
+          <div class="lab-report"><div class="lab-report-h">Compiler report</div><div id="labReport"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="generation">
+  <span class="kicker">Text &amp; Program → Video</span>
+  <h2>Controlled Generation</h2>
+  <p class="lead">Trained solely on motion-graphics templates, a single adapted model generalizes to realistic and cinematic scenes. The visual program fixes where entities are and when events unfold, while the pretrained generator supplies appearance and natural secondary motion, from <b><em>the flow of dancers' dresses to the curl of rising steam</em></b>. Each program below is authored by an LLM agent from a short text prompt (left is the compiled control video; right is the generated video).</p>
+  <div class="filters" id="genFilters"></div>
+  <div class="gen-grid" id="genGrid"></div>
+</section>
+
+
+<section class="wrap wide" id="physics">
+  <span class="kicker">Physics-IQ &amp; Verified</span>
+  <h2>Physical Reasoning</h2>
+  <p class="lead">Pretrained video models render appearance and 3D geometry well, yet struggle to predict how physical events unfold. In Program2Video, an LLM agent writes a visual program from the start frame and standard benchmark description, our compiler resolves trajectories and contacts, and the video model renders the control. Even with LoRA adapters trained only on motion graphics, conditioning base Wan&nbsp;2.2 on compiled programs <b><em>substantially improves physical prediction on Physics-IQ Verified and Physics-IQ Original</em></b>.</p>
+
+  <div class="piq piq-split" aria-label="Physics-IQ leaderboard and video comparisons">
+    <div class="piq-board">
+      <div class="piq-head-row">
+        <div class="piq-h"><span id="piqBoardTitle">Physics-IQ Verified · image-to-video</span><span id="piqBoardSub">198 videos · mean of 4 seeds</span></div>
+        <div class="seg" id="piqSwitch"><button class="on" data-bench="verified">Physics-IQ Verified</button><button data-bench="original">Physics-IQ Original</button></div>
+      </div>
+      <div id="piqBars"></div>
+      <p class="cap" id="piqCap"></p>
+    </div>
+    <!--
+    <div class="piq-side">
+      <div class="piq-h"><span>Verified subscores (mean of 4 seeds)</span><span><i class="lg o"></i>ours <i class="lg b"></i>Wan 2.2</span></div>
+      <div id="piqSubs"></div>
+      <div class="piq-h" style="margin-top:18px"><span id="piqCatTitle">By category · Verified</span><span id="piqCatLegend"><i class="lg o"></i>ours <i class="lg b"></i>Wan 2.2</span></div>
+      <div id="piqCats"></div>
+      <div class="piq-cards side">
+        <div class="piq-stat"><b>+12.0</b><span><b>Gain over base Wan 2.2</b> · 44.2 vs. 32.2 on Physics-IQ Verified, winning <b>51 / 66</b> scenarios</span></div>
+        <div class="piq-stat"><b>0.79</b><span><b>Morpheus Newtonian score</b> · vs. 0.67 for base Wan 2.2-I2V, halving the discard rate (4% vs. 8%)</span></div>
+      </div>
+    </div>
+    -->
+    <div class="piq-videos">
+      <h3>Comparison with Wan 2.2 on Physics-IQ</h3>
+      <p class="sublead">Evaluated from the same start frame and random seed. Without a visual program, base Wan&nbsp;2.2 <b><em>hallucinates an extra block on the unstable stack and loses the rolling striker before contact</em></b>. Providing the compiled control resolves both the timing and collision dynamics.</p>
+      <div class="vtable singles-head"><div class="colh">Wan 2.2 (base model)</div><div class="colh">Compiled control (ours)</div><div class="colh">Program2Video (ours)</div></div>
+      <div id="piqAblation"></div>
+      <div class="piq-more-link">
+        <a class="btn btn-accent" href="#more-physics">More physics reasoning videos <svg class="btn-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="editing">
+  <div class="hl-banner">
+    <span class="kicker">Real-Video Editing</span>
+    <h2>Editing Real-World Videos</h2>
+    <p class="lead">The same model edits real-world videos without additional training, using fine-tuning solely on <a href="#data">motion-graphics videos</a>. Tracking visible entities extracts a visual program from the source clip, which can be edited directly to move, add, remove, or turn objects or move the camera. Retaining a proxy for every visible entity keeps <b><em>unchanged parts of the scene anchored while localizing edits to the modified region</em></b>.</p>
+  </div>
+
+  <h3 id="real-edits">One real video, multiple program edits</h3>
+  <p class="sublead">Once extracted, a video's program can be reused across diverse edits, such as <b><em>reordering depth, rerouting paths, moving the camera, or relighting the scene</em></b>, by changing only a few lines of the DSL.</p>
+  <div id="editGroups"></div>
+
+  <h3>More real-video edits</h3>
+  <p class="sublead">Adding an entity declares a new proxy and trajectory, while removing one deletes its proxy so <b><em>the video model inpaints the background behind it</em></b>. Each row shows the source video, the edited control, and our edited output.</p>
+  <div class="filters" id="editTabs"></div>
+  <div id="editSingles" class="singles2"></div>
+
+  <h3 id="keaton">Priors are preserved, the scene is respected</h3>
+  <p class="sublead">On a clip from <em>Steamboat Bill, Jr.</em> (1928), our edited program simply lifts an upright 2D box facing left into the air. The pretrained video generator supplies the secondary physics, <b><em>tilting Keaton horizontally into the gale with trailing legs and a grounded shadow</em></b>.</p>
+  <div class="keaton" id="keatonBox"></div>
+
+</section>
+
+<section class="wrap wide" id="comparisons">
+  <span class="kicker">Qualitative Comparisons</span>
+  <h2>Comparison with Controllable Video Baselines</h2>
+  <p class="lead">Fine-tuning our base model on motion-graphics boxes already yields tighter control adherence than baselines trained on real video, showing that exact keyframes account for much of the gain. Our full visual-program representation improves further by encoding cues that plain boxes miss, including <b><em>spin direction, depth ordering of overlapping objects, and mid-air freezes</em></b>.</p>
+  <div class="qtabs" id="compTabs">
+    <button class="on" data-ctab="t2v">Realistic Generation (T2V)</button>
+    <button data-ctab="edit">Real-Video Editing</button>
+    <button data-ctab="mg">Motion Graphics</button>
+  </div>
+  <div class="qpane on" data-cpane="t2v">
+    <div id="compT2V"></div>
+  </div>
+  <div class="qpane" data-cpane="edit">
+    <div id="compEdit"></div>
+  </div>
+  <div class="qpane" data-cpane="mg">
+    <div id="compMG"></div>
+  </div>
+</section>
+
+<section class="wrap" id="program-edits">
+  <span class="kicker">Symbolic Editing</span>
+  <h2>Editing Programs</h2>
+  <p class="lead">Each creative decision appears once in the DSL, so editing a video reduces to modifying a few lines of code and recompiling. Holding the text prompt and seed fixed, a targeted change updates <b><em>only the intended factors and their derived consequences while leaving the rest of the scene stable</em></b>, succeeding more reliably on spin, facing, depth order, and focus than plain boxes.</p>
+  <div class="pe-tabs" id="peTabs"></div>
+  <div class="pe-body">
+    <div class="pe-code" id="peCode">
+      <div class="pe-code-head"><span>program diff</span><span class="pe-legend"><b class="add">+ added</b><b class="del">− removed</b></span></div>
+      <div class="diff" id="peDiff"></div>
+      <button class="pe-more" id="peMore" type="button">Show full diff</button>
+    </div>
+    <div>
+      <div class="vtable pe-grid">
+        <div></div><div class="colh">Control video</div><div class="colh">Generated video</div>
+        <div class="rowh">Original</div>
+        <div class="media"><video id="peBaseCtl" muted loop playsinline></video></div>
+        <div class="media"><video id="peBase" muted loop playsinline></video></div>
+        <div class="rowh" id="peTitle">Edited</div>
+        <div class="media"><video id="peEditCtl" muted loop playsinline></video></div>
+        <div class="media"><video id="peEdit" muted loop playsinline></video></div>
+      </div>
+      <ul class="pe-edits" id="peEdits"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="counterfactuals">
+  <span class="kicker">Causal Control</span>
+  <h2>Counterfactuals: Varying One Parameter</h2>
+  <p class="lead">Each row holds the text prompt and random seed fixed while varying a single parameter in the visual program. Keeping every other input identical isolates <b><em>the causal effect of that parameter</em></b>, confirming that the generator follows the compiled control rather than the text prompt alone.</p>
+  <div class="filters" id="cfTabs"></div>
+  <div id="cfRows"></div>
+</section>
+
+<section class="wrap" id="more-physics">
+  <span class="kicker">Physical Reasoning</span>
+  <h2>More Physics Reasoning</h2>
+  <p class="lead">Across solid mechanics, fluids, and thermodynamics, our visual programs capture physical conservation and cause-and-effect, such as <b><em>a dispenser draining as a glass fills, burning paper shrinking as smoke rises, or a sinking potato raising the water level</em></b>. Each pair shows the compiled control (left) and our 5&nbsp;s continuation from the benchmark's start frame (right).</p>
+  <div class="filters" id="piqFilters"></div>
+  <div class="gen-grid" id="piqGrid"></div>
+  <div class="more"><button class="btn" id="morePiq"></button></div>
+</section>
+
+<section class="wrap" id="studio">
+  <span class="kicker">Interactive Authoring</span>
+  <h2>Control Studio &amp; Keyframe Editor</h2>
+  <p class="lead">Exposing high-level symbolic parameters such as onset times, paths, spin rates, and launch velocities makes direct manipulation natural. Users can request an initial program from the LLM agent and refine it interactively by <b><em>dragging proxies, adjusting sliders, and retiming actions on a live preview</em></b> before running the video generator.</p>
+  <div class="rec">
+    <div class="rec-bar"><span>Recorded Studio workflow</span>
+      <div class="tabs" id="recTabs"><button class="on" data-rec="a">Prompt → program → edit</button><button data-rec="b">Drag, record, layer</button></div></div>
+    <div class="rec-stage"><video id="recVideo" muted loop playsinline controls></video><button class="rec-play" id="recPlay" type="button" aria-label="Play">▶</button></div>
+  </div>
+  <div class="pg">
+    <div class="pg-stage">
+      <canvas id="pgCanvas" width="1280" height="720"></canvas>
+      <div class="pg-timeline">
+        <button class="pg-play" id="pgPlay" aria-label="Play"><svg viewBox="0 0 16 16"><path id="pgPlayIcon" d="M4 2l10 6-10 6z"/></svg></button>
+        <div class="pg-track"><input type="range" id="pgScrub" min="0" max="5" step="0.0625" value="0"><div class="pg-keys" id="pgKeys"></div></div>
+        <span class="pg-tc" id="pgTc">0.00 s</span>
+      </div>
+    </div>
+    <div class="pg-side">
+      <p class="pg-hint"><b>Try keyframe editing.</b> Pause, scrub the playhead, and drag any box to insert a keyframe. The underlying program JSON updates live.</p>
+      <div class="pg-tools" id="pgTools"><button data-act="swap">Swap depth order</button><button data-act="reverse">Reverse the car</button><button data-act="late">Delay the runner</button><button data-act="reset">Reset</button></div>
+      <pre class="pg-json" id="pgJson"></pre>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="data">
+  <span class="kicker">Exact Supervision</span>
+  <h2>Training Data from Motion Graphics</h2>
+  <p class="lead">Training a generator to follow dense spatiotemporal controls requires videos paired with exact ground-truth motion, which tracking on natural video can only approximate. Professional motion-graphics templates provide this supervision directly by recording <b><em>exact layer trajectories, timing, stacking order, rotation, 3D camera projections, and rigged orientations</em></b>. Filtering roughly 70k stock templates with a VLM yields about 11k clips from ~3k templates, pairing each render (right) with its rasterized control video (left).</p>
+  <div class="gen-grid" id="mgGrid"></div>
+</section>
+
+<section class="wrap" id="quantitative">
+  <span class="kicker">Evaluation Summary</span>
+  <h2>Physical Reasoning Benchmarks</h2>
+  <p class="lead">Full quantitative leaderboards for physical prediction on Physics-IQ, Physics-IQ Verified, and Morpheus Newtonian mechanics. <b>Bold</b> marks the best score in each column.</p>
+  <div class="qtabs" id="quantTabs">
+    <button class="on" data-qtab="verified">Physics-IQ Verified</button>
+    <button data-qtab="original">Physics-IQ Original</button>
+    <button data-qtab="morpheus">Morpheus Newtonian Mechanics</button>
+  </div>
+
+  <div class="qpane on" data-qpane="verified">
+    <h3>Physics-IQ Verified (198 videos, image-to-video)</h3>
+    <div class="tbl"><table id="piqVerTbl">
+      <thead><tr><th>Model</th><th>Prompt</th><th>Verified↑</th></tr></thead>
+      <tbody>
+        <tr><td>FLUX 3 [large]</td><td>custom</td><td>51.1 ± 0.4</td></tr>
+        <tr><td>Odyssey-3 Pro</td><td>custom</td><td>50.0 ± 0.4</td></tr>
+        <tr class="tbl-extra"><td>Odyssey-3</td><td>custom</td><td>48.8 ± 0.8</td></tr>
+        <tr><td>Cosmos 3 Super Astra</td><td>custom</td><td>48.6 ± 0.5</td></tr>
+        <tr><td>Physis-Lang, Cosmos3 Super</td><td>custom</td><td>48.2 ± 1.4</td></tr>
+        <tr class="tbl-extra"><td>Cosmos 3 Nano Astra</td><td>custom</td><td>45.8 ± 1.1</td></tr>
+        <tr class="ours"><td>Program2Video (ours, single sample)</td><td>std. + program</td><td><b>44.2 ± 1.5</b></td></tr>
+        <tr><td>Physis-Lang, Cosmos3 Nano</td><td>custom</td><td>43.3 ± 1.5</td></tr>
+        <tr><td>Cosmos3-Super</td><td>custom</td><td>42.7 ± 0.8</td></tr>
+        <tr><td>Seedance 2.5</td><td>standard</td><td>42.4 ± 0.8</td></tr>
+        <tr><td>Odyssey-3</td><td>standard</td><td>41.0 ± 0.8</td></tr>
+        <tr><td>MiniMax H3</td><td>standard</td><td>39.8 ± 0.3</td></tr>
+        <tr class="tbl-extra"><td>Cosmos3-Nano</td><td>custom</td><td>37.3 ± 0.9</td></tr>
+        <tr class="tbl-extra"><td>Gemini Omni 1.1 Flash</td><td>standard</td><td>35.3 ± 0.4</td></tr>
+        <tr class="tbl-extra"><td>Grok Imagine Video</td><td>standard</td><td>34.8 ± 0.6</td></tr>
+        <tr class="tbl-extra"><td>HunyuanVideo 1.5</td><td>standard</td><td>33.4 ± 0.8</td></tr>
+        <tr class="base"><td>Wan 2.2 14B (base model)</td><td>standard</td><td>32.2 ± 0.6</td></tr>
+        <tr class="tbl-extra"><td>CogVideoX-5B</td><td>standard</td><td>31.8 ± 1.5</td></tr>
+        <tr class="tbl-extra"><td>Veo 3.1 Fast</td><td>standard</td><td>30.0 ± 0.5</td></tr>
+        <tr><td>Sora 2</td><td>standard</td><td>26.5 ± 0.8</td></tr>
+      </tbody>
+    </table></div>
+    <div class="more"><button class="btn" id="morePiqTbl" type="button">Show all 20 models</button></div>
+    <p class="cap">Single-sample image-to-video scores across all 198 videos (mean ± std over runs; ours over 4 seeds). Entries marked custom use LLM-written prompts; others use the benchmark's standard prompt. Compiled programs lift base Wan 2.2 (tinted) by +12.0 points, winning 51 of 66 scenarios.</p>
+  </div>
+
+  <div class="qpane" data-qpane="original">
+    <h3>Physics-IQ Original (198 videos, image-to-video)</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Model</th><th>Sampling</th><th>Original↑</th></tr></thead>
+      <tbody>
+        <tr class="ours"><td>Program2Video (ours)</td><td>single sample</td><td><b>49.1</b></td></tr>
+        <tr><td>Cosmos3-Super + WMReward</td><td>best of N</td><td>48.9</td></tr>
+        <tr><td>Sora 2 + WMReward</td><td>best of N</td><td>46.4</td></tr>
+        <tr><td>Wan 2.2 + WMReward</td><td>best of N</td><td>44.4</td></tr>
+        <tr><td>Cosmos3-Super</td><td>single sample</td><td>43.8</td></tr>
+        <tr><td>Sora 2</td><td>single sample</td><td>42.3</td></tr>
+        <tr><td>Cosmos3-Nano</td><td>single sample</td><td>40.2</td></tr>
+        <tr class="base"><td>Wan 2.2 14B (base model)</td><td>single sample</td><td>38.3</td></tr>
+        <tr><td>CogVideoX-5B</td><td>single sample</td><td>32.3</td></tr>
+        <tr><td>Magi-1</td><td>single sample</td><td>30.2</td></tr>
+        <tr><td>Runway Gen 3</td><td>single sample</td><td>22.8</td></tr>
+        <tr><td>Sora</td><td>single sample</td><td>10.0</td></tr>
+      </tbody>
+    </table></div>
+    <p class="cap">Original Physics-IQ leaderboard across all 198 videos. Using a single sample per video, Program2Video reaches 49.1 (+10.8 over base Wan 2.2 at 38.3), outperforming even best-of-N (WMReward) entries.</p>
+  </div>
+
+  <div class="qpane" data-qpane="morpheus">
+    <h3>Morpheus Newtonian mechanics (96 videos, single-frame)</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Model</th><th>Dynamical↑</th><th>Phys. inv.↑</th><th>Total↑</th><th>Discarded↓</th></tr></thead>
+      <tbody>
+        <tr><td>Wan 2.1 (released)</td><td>0.63</td><td>0.45</td><td>0.54</td><td>33%</td></tr>
+        <tr class="base"><td>Wan 2.2-I2V-A14B (base)</td><td><b>0.82</b></td><td>0.51</td><td>0.67</td><td>8%</td></tr>
+        <tr class="ours"><td>Program2Video (ours)</td><td>0.81</td><td><b>0.77</b></td><td><b>0.79</b></td><td><b>4%</b></td></tr>
+        <tr class="grp"><td colspan="5">Selected categories (Dynamical / Phys. invariance)</td></tr>
+        <tr><td>Collision (3) · ours vs. base</td><td colspan="2"><b>1.00 / 0.94</b></td><td colspan="2">0.78 / 0.71</td></tr>
+        <tr><td>Projectile · ours vs. base</td><td colspan="2"><b>0.93 / 0.95</b></td><td colspan="2">0.72 / 0.63</td></tr>
+        <tr><td>Spring · ours vs. base</td><td colspan="2">0.29 / <b>0.99</b></td><td colspan="2"><b>0.63</b> / 0.14</td></tr>
+        <tr><td>Pendulum · ours vs. base</td><td colspan="2">0.71 / <b>0.82</b></td><td colspan="2"><b>0.80</b> / 0.53</td></tr>
+        <tr><td>Falling (4) · ours vs. base</td><td colspan="2"><b>0.89 / 0.77</b></td><td colspan="2">0.89 / 0.56</td></tr>
+        <tr><td>Bouncing · ours vs. base</td><td colspan="2"><b>0.98 / 0.83</b></td><td colspan="2">0.95 / 0.78</td></tr>
+      </tbody>
+    </table></div>
+    <p class="cap">Mean across 9 physical categories (discarded videos scored as 0). Dynamical accuracy nearly matches base Wan 2.2 overall (0.81 vs. 0.82) and leads across the 8 non-spring categories (0.88 vs. 0.85), while Physical Invariance rises from 0.51 to 0.77.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-bib" id="bibtex">
+      <h3>BibTeX</h3>
+      <pre class="bibtex">@article{dutt2026program2video,
+  title     = {Program2Video: Visual Programs as a Unified Vocabulary for Controllable Video Generation},
+  author    = {Dutt, Niladri Shekhar and Jeong, Hyeonho and Mitra, Niloy and Fi{\v{s}}er, Jakub},
+  journal   = {arXiv preprint arXiv:XXXX.XXXXX},
+  year      = {2026}
+}</pre>
+    </div>
+    <p class="footer-meta">Program2Video · Adobe Research &amp; University College London.</p>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

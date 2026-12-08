@@ -1,0 +1,4 @@
+Inter (https://github.com/rsms/inter) and JetBrains Mono (https://github.com/JetBrains/JetBrainsMono)
+are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+The files here are the Latin variable-weight WOFF2 subsets served by Google Fonts, bundled so the page
+works offline and makes no third-party requests.
